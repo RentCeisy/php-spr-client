@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SaasCb\SprClient\Model;
 
-final readonly class Tree
+final readonly class Tree implements \JsonSerializable
 {
     public function __construct(
         private string $uuid,
@@ -77,5 +77,31 @@ final readonly class Tree
     public function getUpdatedAt(): ?string
     {
         return $this->updatedAt;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'uuid' => $this->uuid,
+            'name' => $this->name,
+            'config' => $this->config->toArray(),
+            'is_active' => $this->isActive,
+            'is_default' => $this->isDefault,
+            'created_by' => $this->createdBy,
+            'activated_at' => $this->activatedAt,
+            'created_at' => $this->createdAt,
+            'updated_at' => $this->updatedAt,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }

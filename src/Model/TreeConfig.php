@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SaasCb\SprClient\Model;
 
-final readonly class TreeConfig
+final readonly class TreeConfig implements \JsonSerializable
 {
     /**
      * @param array<int, TreeNode> $nodes
@@ -49,5 +49,30 @@ final readonly class TreeConfig
     public function getEdges(): array
     {
         return $this->edges;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'nodes' => array_map(
+                static fn (TreeNode $node): array => $node->toArray(),
+                $this->nodes,
+            ),
+            'edges' => array_map(
+                static fn (TreeEdge $edge): array => $edge->toArray(),
+                $this->edges,
+            ),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }

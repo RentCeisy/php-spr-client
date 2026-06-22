@@ -13,6 +13,8 @@ use SaasCb\SprClient\Model\RunStatus;
 use SaasCb\SprClient\Model\Scoring;
 use SaasCb\SprClient\Model\ScoringInput;
 use SaasCb\SprClient\Model\Tree;
+use SaasCb\SprClient\Model\TreeListData;
+use SaasCb\SprClient\Model\TreeListResponse;
 
 final class ModelTest extends TestCase
 {
@@ -178,5 +180,38 @@ final class ModelTest extends TestCase
         self::assertCount(2, $response->getItems());
         self::assertSame(2, $response->getTotal());
         self::assertInstanceOf(Scoring::class, $response->getItems()[0]);
+    }
+
+    public function testTreeListResponseSerialization(): void
+    {
+        $tree = Tree::fromArray([
+            'uuid' => 'tree-uuid',
+            'name' => 'Test Tree',
+            'config' => ['nodes' => [], 'edges' => []],
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+
+        $data = new TreeListData(
+            items: [$tree],
+            count: 1,
+            total: 10,
+            page: 1,
+            sort: 'name',
+            order: 'asc',
+            limit: 20,
+        );
+        $response = new TreeListResponse(200, 'Список деревьев', $data);
+
+        self::assertSame(200, $response->getCode());
+        self::assertSame('Список деревьев', $response->getMessage());
+        self::assertSame(1, $response->getData()->getCount());
+        self::assertSame(10, $response->getData()->getTotal());
+
+        $serialized = $response->jsonSerialize();
+        self::assertSame(200, $serialized['code']);
+        self::assertSame('Список деревьев', $serialized['message']);
+        self::assertSame('tree-uuid', $serialized['data']['data'][0]['uuid']);
+        self::assertSame(10, $serialized['data']['total']);
     }
 }

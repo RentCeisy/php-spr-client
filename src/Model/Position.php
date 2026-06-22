@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SaasCb\SprClient\Model;
 
-final readonly class Position
+final readonly class Position implements \JsonSerializable
 {
     public function __construct(
         private float $x,
@@ -28,5 +28,24 @@ final readonly class Position
     public function getY(): float
     {
         return $this->y;
+    }
+
+    /**
+     * @return array<string, float>
+     */
+    public function toArray(): array
+    {
+        return [
+            'x' => $this->x,
+            'y' => $this->y,
+        ];
+    }
+
+    /**
+     * @return array<string, float>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }

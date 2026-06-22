@@ -11,6 +11,8 @@ use SaasCb\SprClient\Exception\SprException;
 use SaasCb\SprClient\Exception\ValidationException;
 use SaasCb\SprClient\Model\PaginatedResponse;
 use SaasCb\SprClient\Model\PingResponse;
+use SaasCb\SprClient\Model\TreeListData;
+use SaasCb\SprClient\Model\TreeListResponse;
 use SaasCb\SprClient\Model\RunReference;
 use SaasCb\SprClient\Model\RunResult;
 use SaasCb\SprClient\Model\RunStatus;
@@ -30,11 +32,27 @@ final readonly class Client
 {
     private HttpClientInterface $httpClient;
 
+    /**
+     * @param array<string, mixed> $queryParameters
+     */
     public function __construct(
         private Configuration $configuration,
         ?HttpClientInterface $httpClient = null,
+        private array $queryParameters = [],
     ) {
         $this->httpClient = $httpClient ?? HttpClient::create();
+    }
+
+    /**
+     * @param array<string, mixed> $queryParameters
+     */
+    public function withQueryParameters(array $queryParameters): self
+    {
+        return new self(
+            configuration: $this->configuration,
+            httpClient: $this->httpClient,
+            queryParameters: array_merge($this->queryParameters, $queryParameters),
+        );
     }
 
     public function ping(): PingResponse
@@ -44,19 +62,52 @@ final readonly class Client
         return PingResponse::fromArray($data);
     }
 
-    /**
-     * @return array<int, Tree>
-     */
-    public function listTrees(): array
+    public function listTrees(): TreeListResponse
     {
-        $data = $this->request('GET', '/v1/spr/trees');
-
-        $trees = [];
-        foreach ($data['trees'] ?? [] as $tree) {
-            $trees[] = Tree::fromArray($tree);
+        $options = [];
+        if ($this->queryParameters !== []) {
+            $options['query'] = $this->queryParameters;
         }
 
-        return $trees;
+        $data = $this->request('GET', '/v1/spr/trees', true, $options);
+
+        if (isset($data['data']) && is_array($data['data'])) {
+            $code = (int) ($data['code'] ?? 200);
+            $message = (string) ($data['message'] ?? 'OK');
+            $payload = $data['data'];
+        } else {
+            $code = 200;
+            $message = 'Список деревьев скоринга';
+            $payload = $data;
+        }
+
+        $treesData = $payload['trees'] ?? $payload['items'] ?? [];
+        $trees = [];
+        foreach ($treesData as $tree) {
+            if (is_array($tree)) {
+                $trees[] = Tree::fromArray($tree);
+            }
+        }
+
+        $total = (int) ($payload['total'] ?? count($trees));
+        $page = (int) ($this->queryParameters['page'] ?? 1);
+        $limit = (int) ($this->queryParameters['limit'] ?? 20);
+        $sort = isset($this->queryParameters['sort']) ? (string) $this->queryParameters['sort'] : 'name';
+        $order = isset($this->queryParameters['order']) ? (string) $this->queryParameters['order'] : 'asc';
+
+        return new TreeListResponse(
+            code: $code,
+            message: $message,
+            data: new TreeListData(
+                items: $trees,
+                count: count($trees),
+                total: $total,
+                page: $page,
+                sort: $sort,
+                order: $order,
+                limit: $limit,
+            ),
+        );
     }
 
     public function getTree(string $uuid): Tree

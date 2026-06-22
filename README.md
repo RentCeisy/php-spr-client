@@ -41,7 +41,22 @@ if ($ping->isSpr()) {
 
 ```php
 // Список деревьев
-$trees = $client->listTrees();
+$response = $client->listTrees();
+foreach ($response->getData()->getItems() as $tree) {
+    echo $tree->getName() . "\n";
+}
+
+// Список деревьев с фильтрацией, сортировкой и пагинацией
+$filters = [
+    'name' => 'test',
+    'page' => 1,
+    'limit' => 20,
+    'sort' => 'name',
+    'order' => 'asc',
+];
+$response = $client->withQueryParameters(array_filter($filters))->listTrees();
+$data = $response->getData();
+echo "Страница {$data->getPage()} из " . ceil($data->getTotal() / $data->getLimit()) . "\n";
 
 // Получить дерево
 $tree = $client->getTree('tree-uuid');

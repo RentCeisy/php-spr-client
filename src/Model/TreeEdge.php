@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SaasCb\SprClient\Model;
 
-final readonly class TreeEdge
+final readonly class TreeEdge implements \JsonSerializable
 {
     /**
      * @param array<string, string> $markerEnd
@@ -87,5 +87,29 @@ final readonly class TreeEdge
     public function getStyle(): array
     {
         return $this->style;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => $this->type,
+            'source' => $this->source,
+            'target' => $this->target,
+            'source_handle' => $this->sourceHandle,
+            'marker_end' => $this->markerEnd,
+            'style' => $this->style,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }

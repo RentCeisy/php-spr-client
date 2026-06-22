@@ -10,6 +10,7 @@ use SaasCb\SprClient\Configuration;
 use SaasCb\SprClient\Exception\AuthenticationException;
 use SaasCb\SprClient\Exception\NotFoundException;
 use SaasCb\SprClient\Exception\ServerException;
+use SaasCb\SprClient\Model\TreeListResponse;
 use SaasCb\SprClient\Request\EvaluateRequest;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -79,10 +80,88 @@ final class ClientTest extends TestCase
         );
 
         $client = new Client($this->config(), $httpClient);
-        $trees = $client->listTrees();
+        $response = $client->listTrees();
 
-        self::assertCount(1, $trees);
-        self::assertSame('tree-1', $trees[0]->getUuid());
+        self::assertInstanceOf(TreeListResponse::class, $response);
+        self::assertSame(200, $response->getCode());
+        self::assertCount(1, $response->getData()->getItems());
+        self::assertSame('tree-1', $response->getData()->getItems()[0]->getUuid());
+    }
+
+    public function testListTreesWithQueryParameters(): void
+    {
+        $httpClient = new MockHttpClient(
+            function (string $method, string $url, array $options): MockResponse {
+                self::assertSame('GET', $method);
+                self::assertStringStartsWith(self::BASE_URL . '/v1/spr/trees', $url);
+                self::assertStringContainsString('name=foo', $url);
+                self::assertStringContainsString('page=2', $url);
+                self::assertStringContainsString('limit=10', $url);
+                self::assertStringContainsString('sort=created_at', $url);
+                self::assertStringContainsString('order=desc', $url);
+
+                return new MockResponse(json_encode([
+                    'trees' => [
+                        [
+                            'uuid' => 'tree-2',
+                            'name' => 'Tree Two',
+                            'config' => ['nodes' => [], 'edges' => []],
+                            'is_active' => true,
+                            'is_default' => false,
+                        ],
+                    ],
+                    'total' => 5,
+                ]));
+            },
+        );
+
+        $client = new Client($this->config(), $httpClient);
+        $response = $client->withQueryParameters([
+            'name' => 'foo',
+            'page' => 2,
+            'limit' => 10,
+            'sort' => 'created_at',
+            'order' => 'desc',
+        ])->listTrees();
+
+        $data = $response->getData();
+        self::assertSame(200, $response->getCode());
+        self::assertSame(2, $data->getPage());
+        self::assertSame(10, $data->getLimit());
+        self::assertSame('created_at', $data->getSort());
+        self::assertSame('desc', $data->getOrder());
+        self::assertSame(1, $data->getCount());
+        self::assertSame(5, $data->getTotal());
+    }
+
+    public function testListTreesWrappedResponse(): void
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse(json_encode([
+                'code' => 200,
+                'message' => 'Список деревьев',
+                'data' => [
+                    'items' => [
+                        [
+                            'uuid' => 'tree-3',
+                            'name' => 'Tree Three',
+                            'config' => ['nodes' => [], 'edges' => []],
+                            'is_active' => true,
+                            'is_default' => false,
+                        ],
+                    ],
+                    'total' => 1,
+                ],
+            ])),
+        ]);
+
+        $client = new Client($this->config(), $httpClient);
+        $response = $client->listTrees();
+
+        self::assertSame(200, $response->getCode());
+        self::assertSame('Список деревьев', $response->getMessage());
+        self::assertCount(1, $response->getData()->getItems());
+        self::assertSame('tree-3', $response->getData()->getItems()[0]->getUuid());
     }
 
     public function testEvaluateTree(): void

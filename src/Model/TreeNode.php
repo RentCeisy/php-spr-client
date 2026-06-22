@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SaasCb\SprClient\Model;
 
-final readonly class TreeNode
+final readonly class TreeNode implements \JsonSerializable
 {
     /**
      * @param array<string, string> $configSchema
@@ -76,5 +76,29 @@ final readonly class TreeNode
     public function getNextFail(): ?string
     {
         return $this->nextFail;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => $this->type,
+            'code' => $this->code,
+            'config_schema' => $this->configSchema,
+            'position' => $this->position?->toArray(),
+            'next_pass' => $this->nextPass,
+            'next_fail' => $this->nextFail,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }
