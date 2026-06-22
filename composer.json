@@ -1,0 +1,32 @@
+{
+    "name": "saas-cb/spr-php-client",
+    "description": "PHP 8.4 client for SAAS CB Gateway SPR API",
+    "type": "library",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "CB Dev Team"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "symfony/http-client": "^7.0",
+        "symfony/http-client-contracts": "^3.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "SaasCb\\SprClient\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SaasCb\\SprClient\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
